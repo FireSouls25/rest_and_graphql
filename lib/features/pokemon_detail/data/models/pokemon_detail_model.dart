@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../../domain/entities/pokemon_detail_entity.dart';
 
 class PokemonDetailModel extends PokemonDetailEntity {
@@ -36,8 +38,16 @@ class PokemonDetailModel extends PokemonDetailEntity {
         .map((a) => a['pokemon_v2_ability']['name'] as String)
         .toList();
 
-    final imageUrl =
-        data['pokemon_v2_pokemonsprites']?['front_default'] ??
+    final spritesData = data['pokemon_v2_pokemonsprites'] as List?;
+    String? imageUrl;
+    if (spritesData != null && spritesData.isNotEmpty) {
+      final spritesJson = spritesData[0]['sprites'];
+      if (spritesJson is String && spritesJson.isNotEmpty) {
+        final parsed = jsonDecode(spritesJson) as Map<String, dynamic>;
+        imageUrl = parsed['front_default'] as String?;
+      }
+    }
+    imageUrl ??=
         'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/$id.png';
 
     return PokemonDetailModel(
@@ -49,6 +59,41 @@ class PokemonDetailModel extends PokemonDetailEntity {
       abilities: abilities,
       height: data['height'] as int,
       weight: data['weight'] as int,
+    );
+  }
+
+  factory PokemonDetailModel.fromRest(Map<String, dynamic> json) {
+    final types = (json['types'] as List)
+        .map((t) => t['type']['name'] as String)
+        .toList();
+
+    final stats = (json['stats'] as List)
+        .map(
+          (s) => PokemonStat(
+            name: s['stat']['name'] as String,
+            value: s['base_stat'] as int,
+          ),
+        )
+        .toList();
+
+    final abilities = (json['abilities'] as List)
+        .map((a) => a['ability']['name'] as String)
+        .toList();
+
+    final sprites = json['sprites'] as Map<String, dynamic>;
+    final imageUrl =
+        sprites['front_default'] as String? ??
+        'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${json['id']}.png';
+
+    return PokemonDetailModel(
+      id: json['id'] as int,
+      name: json['name'] as String,
+      imageUrl: imageUrl,
+      types: types,
+      stats: stats,
+      abilities: abilities,
+      height: json['height'] as int,
+      weight: json['weight'] as int,
     );
   }
 }

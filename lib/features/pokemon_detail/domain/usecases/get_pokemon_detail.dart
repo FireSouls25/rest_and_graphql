@@ -8,7 +8,10 @@ class GetPokemonDetail {
 
   GetPokemonDetail(this.repository);
 
-  Future<Either<Failure, PokemonDetailEntity>> call(int id) {
-    return repository.getPokemonDetail(id);
+  Future<Either<Failure, PokemonDetailEntity>> call(
+    int id, {
+    ApiSource source = ApiSource.graphql,
+  }) {
+    return repository.getPokemonDetail(id, source: source);
   }
 }

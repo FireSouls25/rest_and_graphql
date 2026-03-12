@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import '../../../../core/network/graphql_client.dart';
-import '../../../pokemon_detail/data/datasources/graphql_datasource.dart';
-import '../../../pokemon_detail/data/repositories/pokemon_detail_repo_impl.dart';
-import '../../../pokemon_detail/domain/usecases/get_pokemon_detail.dart';
+import '../../../pokemon_detail/domain/repositories/pokemon_detail_repository.dart';
 import '../controllers/pokemon_detail_controller.dart';
 import '../widgets/stat_bar.dart';
 import '../widgets/type_chip.dart';
 import '../widgets/ability_chip.dart';
 import '../../../../core/constants/type_colors.dart';
+import '../../../../core/network/dio_client.dart';
+import '../../../../core/network/graphql_client.dart';
+import '../../../pokemon_detail/data/datasources/graphql_datasource.dart';
+import '../../../pokemon_detail/data/datasources/rest_datasource.dart';
+import '../../../pokemon_detail/data/repositories/pokemon_detail_repo_impl.dart';
+import '../../../pokemon_detail/domain/usecases/get_pokemon_detail.dart';
 
 class PokemonDetailPage extends StatelessWidget {
   final int pokemonId;
@@ -18,9 +21,15 @@ class PokemonDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final client = GraphQLClientSetup().client;
-    final remoteDataSource = PokemonDetailRemoteDataSourceImpl(client);
-    final repository = PokemonDetailRepositoryImpl(remoteDataSource);
+    final graphqlClient = GraphQLClientSetup().client;
+    final dio = DioClient().dio;
+
+    final remoteDataSource = PokemonDetailRemoteDataSourceImpl(graphqlClient);
+    final restDataSource = PokemonDetailRestDataSourceImpl(dio);
+    final repository = PokemonDetailRepositoryImpl(
+      remoteDataSource,
+      restDataSource,
+    );
     final getPokemonDetail = GetPokemonDetail(repository);
     final controller = PokemonDetailController(
       getPokemonDetail: getPokemonDetail,
@@ -70,6 +79,23 @@ class PokemonDetailPage extends StatelessWidget {
               expandedHeight: 300,
               pinned: true,
               backgroundColor: backgroundColor,
+              actions: [
+                Obx(
+                  () => TextButton.icon(
+                    onPressed: controller.toggleApiSource,
+                    icon: const Icon(Icons.swap_horiz, color: Colors.white),
+                    label: Text(
+                      controller.apiSource.value == ApiSource.graphql
+                          ? 'GQL'
+                          : 'REST',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
               flexibleSpace: FlexibleSpaceBar(
                 background: Stack(
                   alignment: Alignment.center,

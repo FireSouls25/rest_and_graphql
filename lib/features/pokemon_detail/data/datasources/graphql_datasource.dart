@@ -38,7 +38,7 @@ class PokemonDetailRemoteDataSourceImpl
               }
             }
             pokemon_v2_pokemonsprites {
-              front_default
+              sprites
             }
           }
         }
